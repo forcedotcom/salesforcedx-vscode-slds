@@ -86,6 +86,7 @@ export default class TelemetryReporter extends vscode.Disposable {
 				.setAutoCollectDependencies(false)
 				.setAutoDependencyCorrelation(false)
 				.setAutoCollectConsole(false)
+				.setAutoCollectHeartbeat(false)
 				.setUseDiskRetryCaching(true)
 				.start();
 			this.appInsightsClient = appInsights.defaultClient;
