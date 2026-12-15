@@ -9,6 +9,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # ovsx exchanges this job's OIDC token for a short-lived Open VSX publish
+      # token (--trusted-publishing below) -- no PAT stored for Open VSX.
+      id-token: write
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -45,3 +50,18 @@ jobs:
           fi
         env:
           VSCE_PERSONAL_ACCESS_TOKEN: ${{ secrets.VSCE_PERSONAL_ACCESS_TOKEN }}
+
+      # Published inline (not via a composite action) so the OIDC token minted by
+      # this job's id-token: write permission is the one ovsx exchanges --
+      # --trusted-publishing requires the publish command to run directly in the
+      # job whose job_workflow_ref is registered as the Open VSX trusted publisher.
+      - name: Publish to Open VSX Registry
+        if: success() && steps.package.outputs.VSIX_FILE && github.event_name == 'release'
+        run: |
+          VSIX_FILE="${{ steps.package.outputs.VSIX_FILE }}"
+          if npx ovsx@1.5.0 publish "$VSIX_FILE" --skip-duplicate --trusted-publishing; then
+            echo "✅ Successfully published extension to Open VSX Registry"
+          else
+            echo "❌ Failed to publish extension to Open VSX Registry"
+            exit 1
+          fi
