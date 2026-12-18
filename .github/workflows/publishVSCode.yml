@@ -39,22 +39,23 @@ jobs:
             exit 1
           fi
 
+      # vsce exchanges this job's OIDC token for a short-lived Marketplace publish
+      # token (--oidc below) -- no PAT stored for Marketplace either.
       - name: Publish Extension
         if: success() && steps.package.outputs.VSIX_FILE && github.event_name == 'release'
         run: |
-          if npx vsce publish --pat "${{ secrets.VSCE_PERSONAL_ACCESS_TOKEN }}"; then
+          if npx vsce publish --oidc; then
             echo "✅ Successfully published extension to marketplace"
           else
             echo "❌ Failed to publish extension"
             exit 1
           fi
-        env:
-          VSCE_PERSONAL_ACCESS_TOKEN: ${{ secrets.VSCE_PERSONAL_ACCESS_TOKEN }}
 
       # Published inline (not via a composite action) so the OIDC token minted by
-      # this job's id-token: write permission is the one ovsx exchanges --
-      # --trusted-publishing requires the publish command to run directly in the
-      # job whose job_workflow_ref is registered as the Open VSX trusted publisher.
+      # this job's id-token: write permission is the one ovsx/vsce exchanges --
+      # both --trusted-publishing and --oidc require the publish command to run
+      # directly in the job whose job_workflow_ref is registered as the trusted
+      # publisher on each registry.
       - name: Publish to Open VSX Registry
         if: success() && steps.package.outputs.VSIX_FILE && github.event_name == 'release'
         run: |
